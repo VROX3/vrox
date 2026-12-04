@@ -1,0 +1,946 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Global Clash Arena — 15-Day Nations Championship</title>
+  <style>
+    :root {
+      --bg: #070a10;
+      --panel: #101622;
+      --panel-2: #172032;
+      --accent: #38bdf8;
+      --accent-2: #6366f1;
+      --gold: #fbbf24;
+      --silver: #cbd5e1;
+      --bronze: #d97706;
+      --danger: #f43f5e;
+      --success: #10b981;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --border: #233047;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body {
+      background: radial-gradient(circle at top, #111b2e 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 18px;
+    }
+
+    .container { max-width: 1080px; margin: 0 auto; }
+
+    /* Top HUD */
+    .hud {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px;
+      background: rgba(16, 22, 34, 0.92); border: 1px solid var(--border);
+      padding: 16px 20px; border-radius: 16px; margin-bottom: 16px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.35);
+    }
+    .brand-wrap { display: flex; flex-direction: column; gap: 3px; }
+    .brand { font-size: 1.35rem; font-weight: 900; letter-spacing: 0.6px; }
+    .brand span { color: var(--accent); }
+    .sub-brand { font-size: 0.8rem; color: var(--muted); }
+
+    .hud-right { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .chip {
+      background: var(--panel-2); border: 1px solid var(--border);
+      padding: 8px 12px; border-radius: 10px; font-size: 0.85rem; font-weight: 700;
+    }
+    .chip-gold {
+      background: rgba(251, 191, 36, 0.12); border-color: rgba(251, 191, 36, 0.45); color: var(--gold);
+    }
+
+    .btn {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border: none; padding: 9px 15px; border-radius: 10px;
+      font-weight: 800; cursor: pointer; transition: 0.18s; font-size: 0.88rem;
+    }
+    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn-gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #090d16; }
+    .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
+
+    /* Arena Switcher Tabs */
+    .arena-tabs {
+      display: flex; gap: 8px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 18px;
+    }
+    .arena-tab {
+      background: var(--panel); color: var(--muted); border: 1px solid var(--border);
+      padding: 10px 16px; border-radius: 12px; cursor: pointer; font-weight: 800;
+      white-space: nowrap; transition: 0.15s; font-size: 0.88rem;
+    }
+    .arena-tab:hover { color: var(--text); border-color: var(--accent); }
+    .arena-tab.active {
+      background: linear-gradient(135deg, var(--accent), var(--accent-2));
+      color: #fff; border-color: transparent;
+    }
+
+    /* Season Banner & 15-Day Timer */
+    .season-bar {
+      display: grid; grid-template-columns: 1.4fr 1fr; gap: 14px; margin-bottom: 18px;
+    }
+    @media (max-width: 760px) { .season-bar { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px;
+    }
+    .timer-box { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .timer-digits { font-size: 1.25rem; font-weight: 900; color: var(--accent); font-variant-numeric: tabular-nums; }
+    .season-note { font-size: 0.82rem; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+
+    /* Podium Top 3 */
+    .podium {
+      display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 20px;
+    }
+    @media (max-width: 720px) { .podium { grid-template-columns: 1fr; } }
+
+    .podium-card {
+      background: linear-gradient(180deg, var(--panel-2), var(--panel));
+      border: 1px solid var(--border); border-radius: 15px; padding: 16px;
+    }
+    .podium-card.rank-1 { border-color: var(--gold); box-shadow: 0 0 22px rgba(251, 191, 36, 0.14); }
+    .podium-card.rank-2 { border-color: var(--silver); }
+    .podium-card.rank-3 { border-color: var(--bronze); }
+
+    .rank-badge {
+      display: inline-block; font-size: 0.75rem; font-weight: 900; padding: 3px 9px;
+      border-radius: 99px; margin-bottom: 8px; text-transform: uppercase;
+    }
+    .rank-1 .rank-badge { background: rgba(251,191,36,0.2); color: var(--gold); }
+    .rank-2 .rank-badge { background: rgba(203,213,225,0.2); color: var(--silver); }
+    .rank-3 .rank-badge { background: rgba(217,119,6,0.2); color: #fb923c; }
+
+    .country-main { font-size: 1.2rem; font-weight: 800; margin-bottom: 6px; }
+    .country-pts { font-size: 1.05rem; font-weight: 900; color: var(--gold); margin-bottom: 6px; }
+    .supporter-line { font-size: 0.8rem; color: var(--muted); }
+    .supporter-line b { color: var(--text); }
+
+    /* Controls Bar */
+    .controls {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      flex-wrap: wrap; margin-bottom: 16px;
+    }
+    .search-input {
+      flex: 1; min-width: 220px; background: var(--panel); color: var(--text);
+      border: 1px solid var(--border); padding: 10px 14px; border-radius: 11px; font-size: 0.92rem;
+    }
+    .search-input:focus { outline: none; border-color: var(--accent); }
+
+    .vote-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
+    .vote-controls label { font-size: 0.85rem; color: var(--muted); }
+    .vote-controls select {
+      background: var(--panel); color: var(--text); border: 1px solid var(--border);
+      padding: 9px 12px; border-radius: 10px; font-weight: 700;
+    }
+
+    /* Sections */
+    .section-title {
+      display: flex; justify-content: space-between; align-items: center;
+      margin: 18px 0 10px; font-size: 1rem; font-weight: 800;
+    }
+    .section-sub { font-size: 0.8rem; color: var(--muted); font-weight: 500; }
+
+    .list-grid { display: grid; gap: 10px; }
+    .nation-row {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      background: var(--panel); border: 1px solid var(--border); border-radius: 13px;
+      padding: 12px 16px; flex-wrap: wrap;
+    }
+    .nation-row.eliminated { opacity: 0.55; border-style: dashed; }
+
+    .nation-left { display: flex; align-items: center; gap: 12px; }
+    .pos-tag {
+      min-width: 44px; text-align: center; font-weight: 900; font-size: 0.85rem;
+      background: var(--panel-2); padding: 5px 8px; border-radius: 8px; color: var(--accent);
+    }
+    .nation-name { font-weight: 800; font-size: 1rem; }
+    .nation-meta { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+
+    .nation-right { display: flex; align-items: center; gap: 12px; }
+    .pts-num { font-weight: 900; color: var(--gold); font-size: 0.98rem; min-width: 78px; text-align: right; }
+
+    .elim-tag {
+      font-size: 0.72rem; font-weight: 800; padding: 3px 8px; border-radius: 99px;
+      background: rgba(244, 63, 94, 0.16); color: #fda4af; border: 1px solid rgba(244,63,94,0.4);
+    }
+
+    /* 1v1 Tug of War */
+    .tug-labels {
+      display: flex; justify-content: space-between; gap: 10px;
+      font-weight: 800; font-size: 0.92rem; margin-bottom: 8px; flex-wrap: wrap;
+    }
+    .tug-bar {
+      height: 24px; background: var(--danger); border-radius: 99px; overflow: hidden;
+      border: 1px solid var(--border); margin-bottom: 18px;
+    }
+    .tug-fill {
+      background: linear-gradient(90deg, var(--accent), var(--accent-2));
+      height: 100%; transition: width 0.35s ease;
+    }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.78);
+      display: none; justify-content: center; align-items: center; padding: 16px; z-index: 60;
+    }
+    .modal {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+      padding: 22px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto;
+    }
+    .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+    .close-btn { background: none; border: none; color: var(--muted); font-size: 1.35rem; cursor: pointer; }
+
+    .packs { display: grid; gap: 10px; }
+    .pack {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      background: var(--panel-2); border: 1px solid var(--border); padding: 14px; border-radius: 12px;
+    }
+    .pack h4 { font-size: 1rem; margin-bottom: 3px; }
+    .pack p { font-size: 0.82rem; color: var(--muted); }
+
+    .order-box {
+      margin-top: 12px; padding: 12px; background: var(--bg); border: 1px dashed var(--accent);
+      border-radius: 10px; font-size: 0.83rem; display: none; line-height: 1.5; word-break: break-word;
+    }
+
+    /* 14-Day Login Table */
+    .days-grid {
+      display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; margin-top: 10px;
+    }
+    @media (max-width: 560px) { .days-grid { grid-template-columns: repeat(4, 1fr); } }
+
+    .day-tile {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 6px; text-align: center; font-size: 0.78rem;
+    }
+    .day-tile.special { border-color: var(--gold); background: rgba(251, 191, 36, 0.1); }
+    .day-tile.claimed { border-color: var(--success); opacity: 0.8; }
+    .day-num { font-weight: 800; color: var(--muted); }
+    .day-reward { font-weight: 900; color: var(--gold); margin-top: 3px; font-size: 0.86rem; }
+
+    .toast {
+      position: fixed; bottom: 20px; right: 20px; background: var(--success); color: #05110b;
+      font-weight: 800; padding: 11px 16px; border-radius: 11px; display: none; z-index: 120;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Top HUD -->
+    <header class="hud">
+      <div class="brand-wrap">
+        <div class="brand">GLOBAL <span>CLASH</span> ARENA</div>
+        <div class="sub-brand">15-Day Nations Championship &amp; Live Clashes</div>
+      </div>
+
+      <div class="hud-right">
+        <div class="chip" id="playerBadge">Player: ...</div>
+        <div class="chip chip-gold">⚡ <span id="userPoints">0</span> Pts</div>
+        <button class="btn btn-ghost" onclick="openDailyModal()">📅 Daily Rewards</button>
+        <button class="btn btn-gold" onclick="openShopModal()">+ Buy Points</button>
+      </div>
+    </header>
+
+    <!-- Arena Switcher -->
+    <nav class="arena-tabs" id="arenaTabs">
+      <button class="arena-tab active" data-arena="nations" onclick="switchArena('nations')">🌍 Nations Championship</button>
+      <button class="arena-tab" data-arena="good_evil" onclick="switchArena('good_evil')">⚔️ Good vs Evil</button>
+      <button class="arena-tab" data-arena="humans_aliens" onclick="switchArena('humans_aliens')">👽 Humans vs Aliens</button>
+      <button class="arena-tab" data-arena="usa_russia" onclick="switchArena('usa_russia')">🌐 USA vs Russia</button>
+    </nav>
+
+    <!-- Shared Vote Power Bar -->
+    <section class="controls">
+      <input
+        type="text"
+        id="searchInput"
+        class="search-input"
+        placeholder="🔍 Search for any country (e.g. Iraq, Japan, Brazil, Norway)..."
+        oninput="render()"
+      />
+      <div class="vote-controls">
+        <label for="votePower">Vote power:</label>
+        <select id="votePower">
+          <option value="1">1 Pt</option>
+          <option value="5">5 Pts</option>
+          <option value="10">10 Pts</option>
+          <option value="50">50 Pts</option>
+          <option value="100">100 Pts</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- NATIONS CHAMPIONSHIP VIEW -->
+    <div id="nationsView">
+      <section class="season-bar">
+        <div class="card">
+          <div class="timer-box">
+            <div>
+              <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">15-DAY SEASON TIMER</div>
+              <div class="timer-digits" id="seasonTimer">15d 00h 00m 00s</div>
+            </div>
+            <button class="btn btn-ghost" onclick="triggerCycleEndNow()" title="Test season end & reset">Test Cycle Reset</button>
+          </div>
+          <p class="season-note">
+            At the end of each 15-day cycle: arena vote points reset to 0, the <b>lowest-scoring active country is eliminated</b>, and <b>all player wallet points stay 100% safe</b>.
+          </p>
+        </div>
+
+        <div class="card">
+          <div style="font-size:0.82rem; color:var(--muted); font-weight:700; margin-bottom:6px;">TOP 100 QUALIFICATION RULE</div>
+          <p class="season-note" style="margin-top:0;">
+            • <b>Top 10</b> appear in the main leaderboard.<br/>
+            • <b>Ranks 11–100</b> list qualified nations.<br/>
+            • Use <b>Search</b> to find and vote for any country.
+          </p>
+        </div>
+      </section>
+
+      <!-- Top 1 / Top 2 / Top 3 Podium -->
+      <section class="podium" id="podiumGrid"></section>
+
+      <!-- Top 10 Leaderboard -->
+      <div class="section-title">
+        <span>🏆 Top 10 Nations</span>
+        <span class="section-sub">Highest live points</span>
+      </div>
+      <div class="list-grid" id="top10List"></div>
+
+      <!-- Ranks 11–100 (or Search Results) -->
+      <div class="section-title">
+        <span id="secondaryTitle">📊 Ranks 11–100 (Qualified Nations)</span>
+        <span class="section-sub" id="secondarySub">Live standings</span>
+      </div>
+      <div class="list-grid" id="secondaryList"></div>
+    </div>
+
+    <!-- 1V1 CLASHES VIEW (Good vs Evil, Humans vs Aliens, USA vs Russia) -->
+    <div id="clashView" style="display:none;">
+      <div class="card">
+        <div class="section-title" style="margin-top:0;">
+          <span id="clashTitle">⚔️ Good vs Evil</span>
+          <span class="section-sub">Direct side-by-side showdown</span>
+        </div>
+
+        <div class="tug-labels">
+          <span id="clashLeftLabel">Side A (50%)</span>
+          <span id="clashRightLabel">(50%) Side B</span>
+        </div>
+        <div class="tug-bar">
+          <div class="tug-fill" id="clashTugFill" style="width:50%;"></div>
+        </div>
+
+        <div class="list-grid" id="clashSidesList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div class="modal-backdrop" id="shopModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>⚡ Point Packs</h3>
+        <button class="close-btn" onclick="closeShopModal()">✕</button>
+      </div>
+      <div class="packs">
+        <div class="pack">
+          <div>
+            <h4>Starter Pack — 10 Points</h4>
+            <p>Instant credit to your wallet</p>
+          </div>
+          <button class="btn btn-gold" onclick="createOrder(10, 1, 'USDT')">$1</button>
+        </div>
+        <div class="pack">
+          <div>
+            <h4>Fighter Pack — 100 Points</h4>
+            <p>Great boost for your side</p>
+          </div>
+          <button class="btn btn-gold" onclick="createOrder(100, 5, 'USDT')">$5</button>
+        </div>
+        <div class="pack">
+          <div>
+            <h4>Commander Pack — 500 Points</h4>
+            <p>High-impact arena support</p>
+          </div>
+          <button class="btn btn-gold" onclick="createOrder(500, 9.9, 'USDT')">$9.9</button>
+        </div>
+        <div class="pack">
+          <div>
+            <h4>Legend Pack — 5,000 Points</h4>
+            <p>Massive championship push</p>
+          </div>
+          <button class="btn btn-gold" onclick="createOrder(5000, 99, 'USDT')">$99</button>
+        </div>
+      </div>
+      <div class="order-box" id="orderBox"></div>
+    </div>
+  </div>
+
+  <!-- 14-Day Daily Login Modal -->
+  <div class="modal-backdrop" id="dailyModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3>📅 14-Day Daily Login Schedule</h3>
+        <button class="close-btn" onclick="closeDailyModal()">✕</button>
+      </div>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:10px;">
+        Log in daily to earn points based on your streak day (Days 1–7 grant 1 to 7 points; <b>Day 14 grants a special 50 points</b> instead of 14).
+      </p>
+      <button class="btn btn-gold" style="width:100%;" id="claimDailyBtn" onclick="claimTodayReward()">
+        Claim Today's Reward
+      </button>
+      <div class="days-grid" id="daysGrid"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <!-- Firebase Realtime Database (Compat SDK) -->
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
+
+  <script>
+    const firebaseConfig = {
+      apiKey: "AIzaSyCVAfIhXdJhadxSPpLfIqlB_sksssVhEnc",
+      authDomain: "global-clash-arena.firebaseapp.com",
+      databaseURL: "https://global-clash-arena-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "global-clash-arena",
+      storageBucket: "global-clash-arena.firebasestorage.app",
+      messagingSenderId: "123296491112",
+      appId: "1:123296491112:web:1670267c9fcdc1b93e3ddd",
+      measurementId: "G-9J1NDWRKS6"
+    };
+
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+
+    const FIFTEEN_DAYS_MS = 15 * 24 * 60 * 60 * 1000;
+    const ONE_DAY_MS = 24 * 60 * 60 * 1000;
+
+    const WORLD_NATIONS = [
+      { id: "iq", name: "Iraq", flag: "🇮🇶" },
+      { id: "sa", name: "Saudi Arabia", flag: "🇸🇦" },
+      { id: "eg", name: "Egypt", flag: "🇪🇬" },
+      { id: "ae", name: "United Arab Emirates", flag: "🇦🇪" },
+      { id: "jo", name: "Jordan", flag: "🇯🇴" },
+      { id: "lb", name: "Lebanon", flag: "🇱🇧" },
+      { id: "ma", name: "Morocco", flag: "🇲🇦" },
+      { id: "dz", name: "Algeria", flag: "🇩🇿" },
+      { id: "tn", name: "Tunisia", flag: "🇹🇳" },
+      { id: "qa", name: "Qatar", flag: "🇶🇦" },
+      { id: "kw", name: "Kuwait", flag: "🇰🇼" },
+      { id: "om", name: "Oman", flag: "🇴🇲" },
+      { id: "bh", name: "Bahrain", flag: "🇧🇭" },
+      { id: "tr", name: "Turkey", flag: "🇹🇷" },
+      { id: "us", name: "United States", flag: "🇺🇸" },
+      { id: "ru", name: "Russia", flag: "🇷🇺" },
+      { id: "jp", name: "Japan", flag: "🇯🇵" },
+      { id: "kr", name: "South Korea", flag: "🇰🇷" },
+      { id: "cn", name: "China", flag: "🇨🇳" },
+      { id: "in", name: "India", flag: "🇮🇳" },
+      { id: "br", name: "Brazil", flag: "🇧🇷" },
+      { id: "ar", name: "Argentina", flag: "🇦🇷" },
+      { id: "de", name: "Germany", flag: "🇩🇪" },
+      { id: "fr", name: "France", flag: "🇫🇷" },
+      { id: "gb", name: "United Kingdom", flag: "🇬🇧" },
+      { id: "it", name: "Italy", flag: "🇮🇹" },
+      { id: "es", name: "Spain", flag: "🇪🇸" },
+      { id: "nl", name: "Netherlands", flag: "🇳🇱" },
+      { id: "se", name: "Sweden", flag: "🇸🇪" },
+      { id: "no", name: "Norway", flag: "🇳🇴" },
+      { id: "ca", name: "Canada", flag: "🇨🇦" },
+      { id: "mx", name: "Mexico", flag: "🇲🇽" },
+      { id: "au", name: "Australia", flag: "🇦🇺" },
+      { id: "nz", name: "New Zealand", flag: "🇳🇿" },
+      { id: "ng", name: "Nigeria", flag: "🇳🇬" },
+      { id: "za", name: "South Africa", flag: "🇿🇦" }
+    ];
+
+    function buildDefaultClashes() {
+      return {
+        good_evil: {
+          title: "⚔️ Good vs Evil",
+          sides: [
+            { id: "good", name: "🛡️ Team Good", score: 120 },
+            { id: "evil", name: "🔥 Team Evil", score: 110 }
+          ]
+        },
+        humans_aliens: {
+          title: "👽 Humans vs Aliens",
+          sides: [
+            { id: "humans", name: "🧠 Humans", score: 95 },
+            { id: "aliens", name: "🛸 Aliens", score: 105 }
+          ]
+        },
+        usa_russia: {
+          title: "🌐 USA vs Russia",
+          sides: [
+            { id: "usa", name: "🇺🇸 United States", score: 140 },
+            { id: "russia", name: "🇷🇺 Russia", score: 135 }
+          ]
+        }
+      };
+    }
+
+    function getOrCreateVisitorId() {
+      let id = localStorage.getItem("gca_visitor_id");
+      if (!id) {
+        id = "player_" + Math.random().toString(36).substring(2, 8);
+        localStorage.setItem("gca_visitor_id", id);
+      }
+      return id;
+    }
+
+    const visitorId = getOrCreateVisitorId();
+    const walletRef = db.ref(`wallets/${visitorId}`);
+    const cycleRef = db.ref("arena_cycle");
+
+    function buildInitialNations() {
+      const obj = {};
+      WORLD_NATIONS.forEach((n, i) => {
+        obj[n.id] = {
+          id: n.id,
+          name: n.name,
+          flag: n.flag,
+          score: i < 12 ? (12 - i) * 15 : 0,
+          topSupporter: i < 12 ? "Pioneer" : "None",
+          topSupporterPts: i < 12 ? (12 - i) * 15 : 0,
+          eliminated: false
+        };
+      });
+      return obj;
+    }
+
+    let state = {
+      activeArena: "nations",
+      points: 0,
+      claimedDays: [],
+      lastClaimAt: 0,
+      cycleStart: Date.now(),
+      nations: buildInitialNations(),
+      clashes: buildDefaultClashes()
+    };
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.style.display = "block";
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2800);
+    }
+
+    function switchArena(arenaKey) {
+      state.activeArena = arenaKey;
+      document.querySelectorAll(".arena-tab").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.arena === arenaKey);
+      });
+
+      const isNations = arenaKey === "nations";
+      document.getElementById("nationsView").style.display = isNations ? "block" : "none";
+      document.getElementById("clashView").style.display = isNations ? "none" : "block";
+      document.getElementById("searchInput").style.display = isNations ? "block" : "none";
+      render();
+    }
+
+    function getDailyRewardForDay(dayNum) {
+      if (dayNum === 14) return 50;
+      return dayNum;
+    }
+
+    function openShopModal() {
+      document.getElementById("orderBox").style.display = "none";
+      document.getElementById("shopModal").style.display = "flex";
+    }
+    function closeShopModal() {
+      document.getElementById("shopModal").style.display = "none";
+    }
+
+    function openDailyModal() {
+      renderDailyModal();
+      document.getElementById("dailyModal").style.display = "flex";
+    }
+    function closeDailyModal() {
+      document.getElementById("dailyModal").style.display = "none";
+    }
+
+    function createOrder(points, price, currency) {
+      const orderId = "ord_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
+      db.ref(`orders/${orderId}`).set({
+        orderId,
+        visitorId,
+        points,
+        price,
+        currency,
+        status: "pending",
+        createdAt: Date.now()
+      }).then(() => {
+        const box = document.getElementById("orderBox");
+        box.style.display = "block";
+        box.innerHTML = `
+          <div><b>Order Created:</b> <code>${orderId}</code></div>
+          <div><b>Player ID:</b> <code>${visitorId}</code></div>
+          <div><b>Pack:</b> ${points.toLocaleString()} Pts ($${price} ${currency}) — <b>pending</b></div>
+          <div style="color:var(--muted); margin-top:4px;">Once your payment webhook confirms this order, your wallet points update automatically.</div>
+        `;
+        showToast(`Order ${orderId} created`);
+      }).catch(() => showToast("Failed to create order"));
+    }
+
+    function canClaimToday() {
+      if (!state.lastClaimAt) return true;
+      return (Date.now() - state.lastClaimAt) >= ONE_DAY_MS;
+    }
+
+    function claimTodayReward() {
+      if (!canClaimToday()) {
+        showToast("You already claimed today's daily reward");
+        return;
+      }
+      const claimed = Array.isArray(state.claimedDays) ? [...state.claimedDays] : [];
+      const nextDay = claimed.length >= 14 ? 1 : claimed.length + 1;
+      const rewardPts = getDailyRewardForDay(nextDay);
+      const updatedDays = claimed.length >= 14 ? [1] : [...claimed, nextDay];
+      const nextPoints = (state.points || 0) + rewardPts;
+
+      walletRef.update({
+        points: nextPoints,
+        claimedDays: updatedDays,
+        lastClaimAt: Date.now()
+      }).then(() => {
+        showToast(`Day ${nextDay} claimed! +${rewardPts} Pts added to wallet.`);
+        renderDailyModal();
+      });
+    }
+
+    function renderDailyModal() {
+      const grid = document.getElementById("daysGrid");
+      grid.innerHTML = "";
+      const claimedSet = new Set(state.claimedDays || []);
+
+      for (let d = 1; d <= 14; d++) {
+        const pts = getDailyRewardForDay(d);
+        const tile = document.createElement("div");
+        tile.className = "day-tile" + (d === 14 ? " special" : "") + (claimedSet.has(d) ? " claimed" : "");
+        tile.innerHTML = `
+          <div class="day-num">Day ${d}${claimedSet.has(d) ? " ✓" : ""}</div>
+          <div class="day-reward">+${pts} Pt${pts > 1 ? "s" : ""}</div>
+        `;
+        grid.appendChild(tile);
+      }
+
+      const btn = document.getElementById("claimDailyBtn");
+      if (canClaimToday()) {
+        const nextDay = (state.claimedDays || []).length >= 14 ? 1 : (state.claimedDays || []).length + 1;
+        btn.disabled = false;
+        btn.textContent = `Claim Day ${nextDay} (+${getDailyRewardForDay(nextDay)} Pts)`;
+      } else {
+        btn.disabled = true;
+        btn.textContent = "Claimed for Today (Come back in 24h)";
+      }
+    }
+
+    function voteForNation(nationId) {
+      const nation = state.nations[nationId];
+      if (!nation) return;
+      if (nation.eliminated) {
+        showToast(`${nation.name} is eliminated this cycle`);
+        return;
+      }
+
+      const power = parseInt(document.getElementById("votePower").value, 10);
+      if ((state.points || 0) < power) {
+        showToast("Insufficient points! Opening Point Packs...");
+        openShopModal();
+        return;
+      }
+
+      const nextWalletPoints = state.points - power;
+      const newScore = (nation.score || 0) + power;
+
+      const supporters = nation.supporters || {};
+      const newUserPts = (supporters[visitorId] || 0) + power;
+      supporters[visitorId] = newUserPts;
+
+      let topSupporter = nation.topSupporter || visitorId;
+      let topSupporterPts = nation.topSupporterPts || 0;
+      if (newUserPts >= topSupporterPts) {
+        topSupporter = visitorId;
+        topSupporterPts = newUserPts;
+      }
+
+      walletRef.child("points").set(nextWalletPoints);
+      cycleRef.child(`nations/${nationId}`).update({
+        score: newScore,
+        supporters,
+        topSupporter,
+        topSupporterPts
+      }).then(() => {
+        showToast(`+${power} Pts sent to ${nation.flag} ${nation.name}!`);
+      }).catch(() => {
+        showToast("Vote failed — check connection");
+      });
+    }
+
+    function voteForClashSide(clashKey, sideIndex) {
+      const clash = state.clashes[clashKey];
+      if (!clash) return;
+      const sides = Array.isArray(clash.sides) ? clash.sides : Object.values(clash.sides || {});
+      const side = sides[sideIndex];
+      if (!side) return;
+
+      const power = parseInt(document.getElementById("votePower").value, 10);
+      if ((state.points || 0) < power) {
+        showToast("Insufficient points! Opening Point Packs...");
+        openShopModal();
+        return;
+      }
+
+      const nextWalletPoints = state.points - power;
+      const nextScore = (side.score || 0) + power;
+
+      walletRef.child("points").set(nextWalletPoints);
+      cycleRef.child(`clashes/${clashKey}/sides/${sideIndex}/score`).set(nextScore)
+        .then(() => {
+          showToast(`+${power} Pts sent to ${side.name}!`);
+        })
+        .catch(() => {
+          showToast("Vote failed — check connection");
+        });
+    }
+
+    function runCycleResetAndElimination() {
+      const nationsObj = state.nations || buildInitialNations();
+      const allList = Object.values(nationsObj);
+      const activeList = allList.filter(n => !n.eliminated);
+
+      let eliminatedId = null;
+      if (activeList.length > 1) {
+        activeList.sort((a, b) => (a.score || 0) - (b.score || 0));
+        eliminatedId = activeList[0].id;
+      }
+
+      const resetNations = {};
+      allList.forEach(n => {
+        const isNowEliminated = Boolean(n.eliminated) || (n.id === eliminatedId);
+        resetNations[n.id] = {
+          ...n,
+          score: 0,
+          supporters: {},
+          topSupporter: "None",
+          topSupporterPts: 0,
+          eliminated: isNowEliminated
+        };
+      });
+
+      const elimName = eliminatedId ? nationsObj[eliminatedId].name : "None";
+      cycleRef.update({
+        cycleStart: Date.now(),
+        lastEliminated: elimName,
+        nations: resetNations
+      }).then(() => {
+        showToast(`15-Day Cycle Reset! Lowest nation eliminated: ${elimName}. Wallets kept safe.`);
+      });
+    }
+
+    function triggerCycleEndNow() {
+      runCycleResetAndElimination();
+    }
+
+    function updateTimerDisplay() {
+      const elapsed = Date.now() - (state.cycleStart || Date.now());
+      const remaining = Math.max(0, FIFTEEN_DAYS_MS - elapsed);
+
+      if (remaining === 0) {
+        runCycleResetAndElimination();
+        return;
+      }
+
+      const days = Math.floor(remaining / ONE_DAY_MS);
+      const hours = Math.floor((remaining % ONE_DAY_MS) / (1000 * 60 * 60));
+      const mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+      const secs = Math.floor((remaining % (1000 * 60)) / 1000);
+
+      document.getElementById("seasonTimer").textContent =
+        `${days}d ${String(hours).padStart(2, "0")}h ${String(mins).padStart(2, "0")}m ${String(secs).padStart(2, "0")}s`;
+    }
+
+    function renderClashView() {
+      const clash = state.clashes[state.activeArena];
+      if (!clash) return;
+      document.getElementById("clashTitle").textContent = clash.title;
+
+      const sides = Array.isArray(clash.sides) ? clash.sides : Object.values(clash.sides || {});
+      const s0 = sides[0] ? (sides[0].score || 0) : 0;
+      const s1 = sides[1] ? (sides[1].score || 0) : 0;
+      const total = s0 + s1 || 1;
+      const leftPct = Math.round((s0 / total) * 100);
+      const rightPct = 100 - leftPct;
+
+      document.getElementById("clashLeftLabel").textContent = `${sides[0]?.name || "Side A"} (${leftPct}%)`;
+      document.getElementById("clashRightLabel").textContent = `(${rightPct}%) ${sides[1]?.name || "Side B"}`;
+      document.getElementById("clashTugFill").style.width = `${leftPct}%`;
+
+      const listEl = document.getElementById("clashSidesList");
+      listEl.innerHTML = "";
+      sides.forEach((side, idx) => {
+        const row = document.createElement("div");
+        row.className = "nation-row";
+        row.innerHTML = `
+          <div class="nation-left">
+            <div class="pos-tag">VS ${idx + 1}</div>
+            <div>
+              <div class="nation-name">${side.name}</div>
+              <div class="nation-meta">Direct clash points</div>
+            </div>
+          </div>
+          <div class="nation-right">
+            <div class="pts-num">${(side.score || 0).toLocaleString()} pts</div>
+            <button class="btn" onclick="voteForClashSide('${state.activeArena}', ${idx})">Vote</button>
+          </div>
+        `;
+        listEl.appendChild(row);
+      });
+    }
+
+    function render() {
+      document.getElementById("playerBadge").textContent = `ID: ${visitorId}`;
+      document.getElementById("userPoints").textContent = (state.points || 0).toLocaleString();
+
+      if (state.activeArena !== "nations") {
+        renderClashView();
+        return;
+      }
+
+      const allNations = Object.values(state.nations || {});
+      const activeSorted = allNations
+        .filter(n => !n.eliminated)
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+      const eliminatedSorted = allNations
+        .filter(n => n.eliminated)
+        .sort((a, b) => (b.score || 0) - (a.score || 0));
+
+      const podiumEl = document.getElementById("podiumGrid");
+      podiumEl.innerHTML = "";
+      const titles = ["🥇 TOP 1 CHAMPION", "🥈 TOP 2 CONTENDER", "🥉 TOP 3 CONTENDER"];
+      for (let i = 0; i < 3; i++) {
+        const n = activeSorted[i];
+        const card = document.createElement("div");
+        card.className = `podium-card rank-${i + 1}`;
+        if (n) {
+          card.innerHTML = `
+            <div class="rank-badge">${titles[i]}</div>
+            <div class="country-main">${n.flag} ${n.name}</div>
+            <div class="country-pts">${(n.score || 0).toLocaleString()} pts</div>
+            <div class="supporter-line">Top Supporter: <b>${n.topSupporter || "None"}</b> (${(n.topSupporterPts || 0).toLocaleString()} pts)</div>
+          `;
+        } else {
+          card.innerHTML = `<div class="rank-badge">${titles[i]}</div><div class="country-main">TBD</div>`;
+        }
+        podiumEl.appendChild(card);
+      }
+
+      const top10El = document.getElementById("top10List");
+      top10El.innerHTML = "";
+      activeSorted.slice(0, 10).forEach((n, idx) => {
+        top10El.appendChild(createNationRow(n, `#${idx + 1}`, false));
+      });
+
+      const query = document.getElementById("searchInput").value.trim().toLowerCase();
+      const secondaryEl = document.getElementById("secondaryList");
+      const secondaryTitle = document.getElementById("secondaryTitle");
+      const secondarySub = document.getElementById("secondarySub");
+      secondaryEl.innerHTML = "";
+
+      if (query) {
+        secondaryTitle.textContent = `🔎 Search Results for "${query}"`;
+        secondarySub.textContent = "Vote directly for any matching country";
+        const matches = [...activeSorted, ...eliminatedSorted].filter(n =>
+          n.name.toLowerCase().includes(query) || n.id.toLowerCase().includes(query)
+        );
+        if (matches.length === 0) {
+          secondaryEl.innerHTML = `<div class="nation-row"><span class="nation-meta">No country found matching "${query}".</span></div>`;
+        } else {
+          matches.forEach((n) => {
+            const rankIdx = activeSorted.findIndex(item => item.id === n.id);
+            const posLabel = n.eliminated ? "OUT" : `#${rankIdx + 1}`;
+            secondaryEl.appendChild(createNationRow(n, posLabel, Boolean(n.eliminated)));
+          });
+        }
+      } else {
+        secondaryTitle.textContent = "📊 Ranks 11–100 (Qualified Nations)";
+        secondarySub.textContent = `${Math.max(0, activeSorted.length - 10)} in 11–100 • Search to find others`;
+        const ranks11to100 = activeSorted.slice(10, 100);
+        if (ranks11to100.length === 0) {
+          secondaryEl.innerHTML = `<div class="nation-row"><span class="nation-meta">No countries currently in Ranks 11–100. Use Search above to find and boost any country!</span></div>`;
+        } else {
+          ranks11to100.forEach((n, idx) => {
+            secondaryEl.appendChild(createNationRow(n, `#${idx + 11}`, false));
+          });
+        }
+      }
+    }
+
+    function createNationRow(n, posText, isEliminated) {
+      const row = document.createElement("div");
+      row.className = "nation-row" + (isEliminated ? " eliminated" : "");
+      row.innerHTML = `
+        <div class="nation-left">
+          <div class="pos-tag">${posText}</div>
+          <div>
+            <div class="nation-name">${n.flag} ${n.name} ${isEliminated ? '<span class="elim-tag">ELIMINATED</span>' : ""}</div>
+            <div class="nation-meta">Top Supporter: <b>${n.topSupporter || "None"}</b> (${(n.topSupporterPts || 0).toLocaleString()} pts)</div>
+          </div>
+        </div>
+        <div class="nation-right">
+          <div class="pts-num">${(n.score || 0).toLocaleString()} pts</div>
+          <button class="btn" ${isEliminated ? "disabled style='opacity:0.4;cursor:not-allowed;'" : `onclick="voteForNation('${n.id}')"`}>
+            Vote
+          </button>
+        </div>
+      `;
+      return row;
+    }
+
+    walletRef.on("value", (snap) => {
+      const val = snap.val();
+      if (val && typeof val.points === "number") {
+        state.points = val.points;
+        state.claimedDays = val.claimedDays || [];
+        state.lastClaimAt = val.lastClaimAt || 0;
+        render();
+      } else {
+        walletRef.set({ points: 0, claimedDays: [], lastClaimAt: 0, createdAt: Date.now() });
+      }
+    });
+
+    cycleRef.on("value", (snap) => {
+      const val = snap.val();
+      if (val && val.nations) {
+        state.cycleStart = val.cycleStart || Date.now();
+        state.nations = val.nations;
+        state.clashes = val.clashes || buildDefaultClashes();
+        if (!val.clashes) {
+          cycleRef.child("clashes").set(state.clashes);
+        }
+        render();
+      } else {
+        const initClashes = buildDefaultClashes();
+        cycleRef.set({
+          cycleStart: Date.now(),
+          lastEliminated: "None",
+          nations: buildInitialNations(),
+          clashes: initClashes
+        });
+      }
+    });
+
+    setInterval(updateTimerDisplay, 1000);
+    updateTimerDisplay();
+    render();
+  </script>
+</body>
+</html>
