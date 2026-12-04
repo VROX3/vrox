@@ -282,7 +282,6 @@
               <div style="font-size:0.82rem; color:var(--muted); font-weight:700;">15-DAY SEASON TIMER</div>
               <div class="timer-digits" id="seasonTimer">15d 00h 00m 00s</div>
             </div>
-            <button class="btn btn-ghost" onclick="triggerCycleEndNow()" title="Test season end & reset">Test Cycle Reset</button>
           </div>
           <p class="season-note">
             At the end of each 15-day cycle: arena vote points reset to 0, the <b>lowest-scoring active country is eliminated</b>, and <b>all player wallet points stay 100% safe</b>.
@@ -743,10 +742,6 @@
       }).then(() => {
         showToast(`15-Day Cycle Reset! Lowest nation eliminated: ${elimName}. Wallets kept safe.`);
       });
-    }
-
-    function triggerCycleEndNow() {
-      runCycleResetAndElimination();
     }
 
     function updateTimerDisplay() {
