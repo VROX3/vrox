@@ -57,7 +57,8 @@
       color: #fff; border: none; padding: 9px 15px; border-radius: 10px;
       font-weight: 800; cursor: pointer; transition: 0.18s; font-size: 0.88rem;
     }
-    .btn:hover { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; }
     .btn-gold { background: linear-gradient(135deg, #fbbf24, #f59e0b); color: #090d16; }
     .btn-ghost { background: var(--panel-2); color: var(--text); border: 1px solid var(--border); }
 
@@ -130,7 +131,7 @@
 
     .vote-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-left: auto; }
     .vote-controls label { font-size: 0.85rem; color: var(--muted); }
-    .vote-controls select {
+    .vote-controls select, .currency-select {
       background: var(--panel); color: var(--text); border: 1px solid var(--border);
       padding: 9px 12px; border-radius: 10px; font-weight: 700;
     }
@@ -192,6 +193,28 @@
     .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
     .close-btn { background: none; border: none; color: var(--muted); font-size: 1.35rem; cursor: pointer; }
 
+    .profile-box {
+      background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px;
+      padding: 12px 14px; margin-bottom: 14px; font-size: 0.84rem; color: var(--muted);
+      display: grid; gap: 6px;
+    }
+    .profile-box b { color: var(--text); }
+
+    .username-input {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); padding: 11px 14px; border-radius: 11px;
+      font-size: 0.95rem; margin-top: 8px;
+    }
+    .username-input:focus { outline: none; border-color: var(--accent); }
+    .form-hint { font-size: 0.78rem; color: var(--muted); margin-top: 6px; line-height: 1.45; }
+    .form-error { font-size: 0.82rem; color: #fda4af; margin-top: 8px; min-height: 18px; }
+
+    .shop-toolbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      margin-bottom: 12px; flex-wrap: wrap;
+    }
+    .shop-toolbar label { font-size: 0.85rem; color: var(--muted); font-weight: 700; }
+
     .packs { display: grid; gap: 10px; }
     .pack {
       display: flex; justify-content: space-between; align-items: center; gap: 10px;
@@ -220,6 +243,13 @@
     .day-num { font-weight: 800; color: var(--muted); }
     .day-reward { font-weight: 900; color: var(--gold); margin-top: 3px; font-size: 0.86rem; }
 
+    .footer-note {
+      margin-top: 26px; padding: 16px 18px; background: rgba(16, 22, 34, 0.78);
+      border: 1px solid var(--border); border-radius: 14px;
+      font-size: 0.8rem; color: var(--muted); line-height: 1.6;
+    }
+    .footer-note b { color: var(--text); }
+
     .toast {
       position: fixed; bottom: 20px; right: 20px; background: var(--success); color: #05110b;
       font-weight: 800; padding: 11px 16px; border-radius: 11px; display: none; z-index: 120;
@@ -239,6 +269,7 @@
       <div class="hud-right">
         <div class="chip" id="playerBadge">Player: ...</div>
         <div class="chip chip-gold">⚡ <span id="userPoints">0</span> Pts</div>
+        <button class="btn btn-ghost" onclick="openProfileModal()">👤 Profile</button>
         <button class="btn btn-ghost" onclick="openDailyModal()">📅 Daily Rewards</button>
         <button class="btn btn-gold" onclick="openShopModal()">+ Buy Points</button>
       </div>
@@ -335,6 +366,45 @@
         <div class="list-grid" id="clashSidesList"></div>
       </div>
     </div>
+
+    <!-- Project Note & Disclaimer -->
+    <footer class="footer-note">
+      <b>About This Project:</b> Global Clash Arena is an entertainment-only competitive platform and does not promote hate, hostility, or harm toward any nation or group. All point purchases directly support the developer's university education expenses and ongoing server maintenance. Thank you for playing and being part of the arena!
+    </footer>
+  </div>
+
+  <!-- Profile / Unique Username Modal -->
+  <div class="modal-backdrop" id="usernameModal">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="usernameModalTitle">✨ Choose Your Unique Arena Name</h3>
+        <button class="close-btn" id="closeUsernameBtn" style="display:none;" onclick="closeUsernameModal()">✕</button>
+      </div>
+      <div class="profile-box" id="profileInfoBox" style="display:none;">
+        <div>Current Name: <b id="profileCurrentName">-</b></div>
+        <div>Wallet Balance: <b id="profileWalletPoints">0 Pts</b></div>
+        <div>Account ID: <code id="profileVisitorId">-</code></div>
+      </div>
+      <p style="font-size:0.86rem; color:var(--muted); line-height:1.5;" id="usernameModalDesc">
+        Pick your display name so other players see you on the leaderboard and as a Top Supporter.
+      </p>
+      <input
+        type="text"
+        id="usernameInput"
+        class="username-input"
+        maxlength="24"
+        placeholder="e.g. VROX3"
+        onkeydown="if(event.key==='Enter') saveUniqueUsername()"
+      />
+      <div class="form-hint">
+        • Minimum <b>4 characters</b> (letters, numbers, <code>_</code>, <code>.</code>).<br/>
+        • Unique per player — no duplicates allowed. You can change it later from <b>Profile</b>.
+      </div>
+      <div class="form-error" id="usernameError"></div>
+      <button class="btn btn-gold" style="width:100%; margin-top:6px;" id="saveUsernameBtn" onclick="saveUniqueUsername()">
+        Confirm Name
+      </button>
+    </div>
   </div>
 
   <!-- Shop Modal -->
@@ -344,34 +414,41 @@
         <h3>⚡ Point Packs</h3>
         <button class="close-btn" onclick="closeShopModal()">✕</button>
       </div>
+      <div class="shop-toolbar">
+        <label for="payCurrencySelect">Pay with:</label>
+        <select id="payCurrencySelect" class="currency-select">
+          <option value="USDT">USDT</option>
+          <option value="BTC">BTC</option>
+        </select>
+      </div>
       <div class="packs">
         <div class="pack">
           <div>
             <h4>Starter Pack — 10 Points</h4>
-            <p>Instant credit to your wallet</p>
+            <p>Instant credit after payment confirmation</p>
           </div>
-          <button class="btn btn-gold" onclick="createOrder(10, 1, 'USDT')">$1</button>
+          <button class="btn btn-gold" onclick="createOrder(10, 1, this)">$1</button>
         </div>
         <div class="pack">
           <div>
             <h4>Fighter Pack — 100 Points</h4>
             <p>Great boost for your side</p>
           </div>
-          <button class="btn btn-gold" onclick="createOrder(100, 5, 'USDT')">$5</button>
+          <button class="btn btn-gold" onclick="createOrder(100, 5, this)">$5</button>
         </div>
         <div class="pack">
           <div>
             <h4>Commander Pack — 500 Points</h4>
             <p>High-impact arena support</p>
           </div>
-          <button class="btn btn-gold" onclick="createOrder(500, 9.9, 'USDT')">$9.9</button>
+          <button class="btn btn-gold" onclick="createOrder(500, 9.9, this)">$9.9</button>
         </div>
         <div class="pack">
           <div>
             <h4>Legend Pack — 5,000 Points</h4>
             <p>Massive championship push</p>
           </div>
-          <button class="btn btn-gold" onclick="createOrder(5000, 99, 'USDT')">$99</button>
+          <button class="btn btn-gold" onclick="createOrder(5000, 99, this)">$99</button>
         </div>
       </div>
       <div class="order-box" id="orderBox"></div>
@@ -402,6 +479,8 @@
   <script src="https://www.gstatic.com/firebasejs/10.14.1/firebase-database-compat.js"></script>
 
   <script>
+    const BACKEND_URL = "https://vrox.up.railway.app";
+
     const firebaseConfig = {
       apiKey: "AIzaSyCVAfIhXdJhadxSPpLfIqlB_sksssVhEnc",
       authDomain: "global-clash-arena.firebaseapp.com",
@@ -496,6 +575,7 @@
     const visitorId = getOrCreateVisitorId();
     const walletRef = db.ref(`wallets/${visitorId}`);
     const cycleRef = db.ref("arena_cycle");
+    const usernamesRef = db.ref("usernames");
 
     function buildInitialNations() {
       const obj = {};
@@ -515,6 +595,7 @@
 
     let state = {
       activeArena: "nations",
+      username: localStorage.getItem("gca_username") || "",
       points: 0,
       claimedDays: [],
       lastClaimAt: 0,
@@ -529,6 +610,126 @@
       t.style.display = "block";
       clearTimeout(showToast._timer);
       showToast._timer = setTimeout(() => { t.style.display = "none"; }, 2800);
+    }
+
+    function getDisplayName() {
+      return state.username && state.username.length >= 4 ? state.username : visitorId;
+    }
+
+    function configureUsernameModal(isEditMode) {
+      const titleEl = document.getElementById("usernameModalTitle");
+      const descEl = document.getElementById("usernameModalDesc");
+      const closeBtn = document.getElementById("closeUsernameBtn");
+      const profileBox = document.getElementById("profileInfoBox");
+      const inputEl = document.getElementById("usernameInput");
+      const saveBtn = document.getElementById("saveUsernameBtn");
+
+      if (isEditMode) {
+        titleEl.textContent = "👤 Player Profile & Name";
+        descEl.textContent = "Update your unique display name anytime. Your points and wallet stay untouched.";
+        closeBtn.style.display = "block";
+        profileBox.style.display = "grid";
+        document.getElementById("profileCurrentName").textContent = getDisplayName();
+        document.getElementById("profileWalletPoints").textContent = `${(state.points || 0).toLocaleString()} Pts`;
+        document.getElementById("profileVisitorId").textContent = visitorId;
+        inputEl.value = state.username || "";
+        saveBtn.textContent = "Save New Name";
+      } else {
+        titleEl.textContent = "✨ Choose Your Unique Arena Name";
+        descEl.textContent = "Pick your display name so other players see you on the leaderboard and as a Top Supporter.";
+        closeBtn.style.display = "none";
+        profileBox.style.display = "none";
+        inputEl.value = "";
+        saveBtn.textContent = "Confirm Name";
+      }
+      document.getElementById("usernameError").textContent = "";
+    }
+
+    function openProfileModal() {
+      configureUsernameModal(true);
+      document.getElementById("usernameModal").style.display = "flex";
+      setTimeout(() => {
+        const inp = document.getElementById("usernameInput");
+        if (inp) inp.focus();
+      }, 60);
+    }
+
+    function closeUsernameModal() {
+      if (!state.username || state.username.length < 4) return;
+      document.getElementById("usernameModal").style.display = "none";
+    }
+
+    function openUsernameModalIfNeeded() {
+      const modal = document.getElementById("usernameModal");
+      if (!state.username || state.username.length < 4) {
+        configureUsernameModal(false);
+        modal.style.display = "flex";
+        setTimeout(() => {
+          const inp = document.getElementById("usernameInput");
+          if (inp && document.activeElement !== inp) inp.focus();
+        }, 60);
+      } else if (document.getElementById("closeUsernameBtn").style.display === "none") {
+        modal.style.display = "none";
+      }
+    }
+
+    async function saveUniqueUsername() {
+      const inputEl = document.getElementById("usernameInput");
+      const errEl = document.getElementById("usernameError");
+      const btnEl = document.getElementById("saveUsernameBtn");
+      const raw = (inputEl.value || "").trim();
+
+      if (raw.length < 4) {
+        errEl.textContent = "Name must be at least 4 characters long.";
+        return;
+      }
+      if (!/^[a-zA-Z0-9_.]+$/.test(raw)) {
+        errEl.textContent = "Use only letters, numbers, underscores (_) or dots (.).";
+        return;
+      }
+
+      const key = raw.toLowerCase();
+      errEl.textContent = "";
+      btnEl.disabled = true;
+      btnEl.textContent = "Checking...";
+
+      try {
+        const regRef = usernamesRef.child(key);
+        const tx = await regRef.transaction((currentOwner) => {
+          if (!currentOwner || currentOwner === visitorId) {
+            return visitorId;
+          }
+          return;
+        });
+
+        if (!tx.committed) {
+          errEl.textContent = "This name is already taken. Try another one.";
+          btnEl.disabled = false;
+          btnEl.textContent = "Confirm Name";
+          return;
+        }
+
+        if (state.username && state.username.toLowerCase() !== key) {
+          const oldKey = state.username.toLowerCase();
+          const oldSnap = await usernamesRef.child(oldKey).once("value");
+          if (oldSnap.val() === visitorId) {
+            await usernamesRef.child(oldKey).remove();
+          }
+        }
+
+        state.username = raw;
+        localStorage.setItem("gca_username", raw);
+        await walletRef.child("username").set(raw);
+
+        document.getElementById("usernameModal").style.display = "none";
+        render();
+        showToast(`Saved name: ${raw}`);
+      } catch (e) {
+        errEl.textContent = "Could not save name right now. Check connection or Firebase rules.";
+      } finally {
+        btnEl.disabled = false;
+        btnEl.textContent = "Confirm Name";
+      }
     }
 
     function switchArena(arenaKey) {
@@ -565,27 +766,58 @@
       document.getElementById("dailyModal").style.display = "none";
     }
 
-    function createOrder(points, price, currency) {
+    async function createOrder(points, price, buttonEl) {
+      const currencyEl = document.getElementById("payCurrencySelect");
+      const payCurrency = (currencyEl ? currencyEl.value : "USDT").toUpperCase();
       const orderId = "ord_" + Date.now() + "_" + Math.random().toString(36).substring(2, 6);
-      db.ref(`orders/${orderId}`).set({
-        orderId,
-        visitorId,
-        points,
-        price,
-        currency,
-        status: "pending",
-        createdAt: Date.now()
-      }).then(() => {
-        const box = document.getElementById("orderBox");
+      const box = document.getElementById("orderBox");
+
+      const shopButtons = document.querySelectorAll("#shopModal .packs button");
+      shopButtons.forEach(b => { b.disabled = true; });
+      const originalText = buttonEl ? buttonEl.textContent : "";
+      if (buttonEl) buttonEl.textContent = "...";
+
+      try {
+        const res = await fetch(`${BACKEND_URL}/create-payment`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            orderId,
+            visitorId,
+            points,
+            price,
+            payCurrency
+          })
+        });
+
+        const data = await res.json();
+        if (!res.ok || !data.invoiceUrl) {
+          throw new Error(data.error || "Failed to create invoice");
+        }
+
         box.style.display = "block";
         box.innerHTML = `
           <div><b>Order Created:</b> <code>${orderId}</code></div>
-          <div><b>Player ID:</b> <code>${visitorId}</code></div>
-          <div><b>Pack:</b> ${points.toLocaleString()} Pts ($${price} ${currency}) — <b>pending</b></div>
-          <div style="color:var(--muted); margin-top:4px;">Once your payment webhook confirms this order, your wallet points update automatically.</div>
+          <div><b>Player:</b> <code>${getDisplayName()}</code></div>
+          <div><b>Pack:</b> ${points.toLocaleString()} Pts ($${price} ${payCurrency})</div>
+          <div style="margin-top:8px;">
+            <a href="${data.invoiceUrl}" target="_blank" rel="noopener noreferrer" class="btn btn-gold" style="display:inline-block; text-decoration:none;">
+              Open Payment Invoice ↗
+            </a>
+          </div>
+          <div style="color:var(--muted); margin-top:6px;">Complete payment in NOWPayments; points are credited automatically once confirmed.</div>
         `;
-        showToast(`Order ${orderId} created`);
-      }).catch(() => showToast("Failed to create order"));
+
+        showToast(`Invoice ready for ${points.toLocaleString()} Pts`);
+        window.open(data.invoiceUrl, "_blank", "noopener,noreferrer");
+      } catch (err) {
+        box.style.display = "block";
+        box.innerHTML = `<div style="color:#fda4af;"><b>Error:</b> ${err.message || "Could not create payment"}</div>`;
+        showToast("Payment request failed");
+      } finally {
+        shopButtons.forEach(b => { b.disabled = false; });
+        if (buttonEl) buttonEl.textContent = originalText;
+      }
     }
 
     function canClaimToday() {
@@ -656,6 +888,7 @@
         return;
       }
 
+      const displayName = getDisplayName();
       const nextWalletPoints = state.points - power;
       const newScore = (nation.score || 0) + power;
 
@@ -663,10 +896,10 @@
       const newUserPts = (supporters[visitorId] || 0) + power;
       supporters[visitorId] = newUserPts;
 
-      let topSupporter = nation.topSupporter || visitorId;
+      let topSupporter = nation.topSupporter || displayName;
       let topSupporterPts = nation.topSupporterPts || 0;
       if (newUserPts >= topSupporterPts) {
-        topSupporter = visitorId;
+        topSupporter = displayName;
         topSupporterPts = newUserPts;
       }
 
@@ -801,7 +1034,7 @@
     }
 
     function render() {
-      document.getElementById("playerBadge").textContent = `ID: ${visitorId}`;
+      document.getElementById("playerBadge").textContent = `Player: ${getDisplayName()}`;
       document.getElementById("userPoints").textContent = (state.points || 0).toLocaleString();
 
       if (state.activeArena !== "nations") {
@@ -906,9 +1139,21 @@
         state.points = val.points;
         state.claimedDays = val.claimedDays || [];
         state.lastClaimAt = val.lastClaimAt || 0;
+        if (val.username && val.username.length >= 4) {
+          state.username = val.username;
+          localStorage.setItem("gca_username", val.username);
+        }
         render();
+        openUsernameModalIfNeeded();
       } else {
-        walletRef.set({ points: 0, claimedDays: [], lastClaimAt: 0, createdAt: Date.now() });
+        walletRef.set({
+          points: 0,
+          claimedDays: [],
+          lastClaimAt: 0,
+          username: state.username || "",
+          createdAt: Date.now()
+        });
+        openUsernameModalIfNeeded();
       }
     });
 
@@ -936,6 +1181,7 @@
     setInterval(updateTimerDisplay, 1000);
     updateTimerDisplay();
     render();
+    openUsernameModalIfNeeded();
   </script>
 </body>
 </html>
